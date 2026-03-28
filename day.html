@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>A Birthday Surprise</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Quicksand:wght@400;600&family=Caveat:wght@700&display=swap" rel="stylesheet">
+
+<style>
+:root {
+    --baby-blue: #B9E2FA;
+    --soft-blue: #89CFF0;
+    --white: #FFFFFF;
+    --text-black: #000000;
+    --accent-pink: #FFB7CE;
+    --rope-brown: #8B5E3C;
+}
+
+body, html {
+    margin: 0; padding: 0;
+    height: 100%; width: 100%;
+    background-color: var(--baby-blue);
+    font-family: 'Quicksand', sans-serif;
+    color: var(--text-black);
+    overflow-x: hidden;
+}
+
+/* --- FLOATING DECOR & POLAROIDS --- */
+.flower-decor {
+    position: fixed; top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: -1; pointer-events: none;
+    overflow: hidden;
+}
+
+.decor-item {
+    position: absolute; 
+    top: -50px;
+    opacity: 0;
+    font-size: 1.5rem;
+    user-select: none;
+    animation: dropFall linear infinite, sideSway ease-in-out infinite;
+}
+
+.floating-polaroid {
+    position: absolute;
+    top: -150px; /* Start above the screen */
+    opacity: 0;
+    user-select: none;
+    cursor: zoom-in;
+    pointer-events: auto; /* Re-enable pointer events so they can be clicked */
+    animation: dropFall linear infinite, sideSway ease-in-out infinite;
+}
+
+@keyframes dropFall {
+    0% { transform: translateY(0); opacity: 0; }
+    10% { opacity: 0.8; }
+    90% { opacity: 0.8; }
+    100% { transform: translateY(110vh); opacity: 0; }
+}
+
+@keyframes sideSway {
+    0%, 100% { margin-left: 0px; }
+    50% { margin-left: 50px; }
+}
+
+#confetti-canvas {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    z-index: 9999;
+}
+
+#music-control {
+    position: fixed; bottom: 20px; right: 20px;
+    width: 50px; height: 50px;
+    background: var(--white); border-radius: 50%;
+    display: flex; justify-content: center; align-items: center;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+    cursor: pointer; z-index: 7000;
+    font-size: 1.5rem; transition: 0.3s;
+}
+
+#welcome-page {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background: linear-gradient(180deg, var(--white), var(--baby-blue));
+    display: flex; flex-direction: column;
+    justify-content: center; align-items: center;
+    z-index: 5000; color: var(--text-black);
+    transition: opacity 1s ease, visibility 1s;
+}
+
+#welcome-page h1 {
+    font-family: 'Fredoka One', cursive;
+    font-size: 3.5rem; text-align: center;
+    animation: bounce 2.5s infinite;
+}
+
+#welcome-page button {
+    margin-top: 30px; padding: 15px 45px;
+    font-size: 1.2rem; font-family: 'Fredoka One', cursive;
+    background: var(--text-black); color: var(--white);
+    border: none; border-radius: 50px;
+    cursor: pointer; box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+    transition: 0.3s;
+}
+
+.main-content {
+    display: flex; flex-direction: column;
+    align-items: center;
+    gap: 30px; padding: 50px 20px;
+    opacity: 0; transition: opacity 1s ease 0.5s;
+}
+
+.top-row {
+    display: flex; gap: 25px;
+    perspective: 1500px; flex-wrap: wrap;
+    justify-content: center;
+}
+
+/* --- CARD STYLING --- */
+.card {
+    width: 280px; height: 450px;
+    cursor: pointer; position: relative;
+    transform-style: preserve-3d;
+    transition: transform 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.video-card {
+    width: 600px; max-width: 90vw; height: 350px;
+}
+
+.card.flipped { transform: rotateY(180deg); }
+
+.front, .back {
+    position: absolute; width: 100%; height: 100%;
+    backface-visibility: hidden; border-radius: 35px;
+    box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+    display: flex; flex-direction: column;
+    padding: 25px; box-sizing: border-box;
+}
+
+.front {
+    background: linear-gradient(135deg, var(--soft-blue), var(--baby-blue));
+    color: var(--text-black); justify-content: center; align-items: center;
+    border: 8px solid var(--white);
+}
+
+.back {
+    background: var(--white); transform: rotateY(180deg);
+    border: 4px solid var(--baby-blue); color: var(--text-black);
+}
+
+.back-scroll { overflow-y: auto; height: 100%; padding-right: 5px; }
+
+.video-container {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+.video-container video {
+    max-width: 100%;
+    max-height: 200px;
+    border-radius: 15px;
+}
+
+.polaroid-small {
+    background: white;
+    padding: 6px 6px 15px 6px;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    border: 1px solid #eee;
+}
+
+.polaroid-small img {
+    width: 130px;
+    height: 130px;
+    object-fit: cover;
+    display: block;
+    border-radius: 2px;
+}
+
+/* --- POLAROID FEED --- */
+.polaroid-feed {
+    display: flex; flex-direction: column;
+    align-items: center; gap: 60px;
+    margin-top: 80px; width: 100%; max-width: 900px;
+}
+
+.feed-item {
+    display: flex; align-items: center;
+    background: var(--white); padding: 20px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+    border-radius: 5px; width: 100%; box-sizing: border-box;
+}
+
+.feed-photo {
+    flex: 0 0 280px; background: #fff;
+    padding: 10px 10px 40px 10px; border: 1px solid #eee;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+}
+
+.feed-photo img { width: 100%; height: 280px; object-fit: cover; }
+
+.feed-caption {
+    flex: 1; padding-left: 40px;
+    font-family: 'Caveat', cursive; font-size: 1.8rem;
+    color: #333; line-height: 1.3;
+}
+
+.heart-btn {
+    font-size: 1.8rem; cursor: pointer; user-select: none;
+    transition: transform 0.2s ease; display: inline-block; margin-top: 10px;
+}
+
+.heart-btn.liked { animation: heartPop 0.3s ease-out; color: #ff4b2b; }
+
+@keyframes heartPop {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.4); }
+    100% { transform: scale(1); }
+}
+
+/* --- GALLERY GRID & ALBUM --- */
+.photo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.polaroid {
+    background: var(--white); padding: 5px 5px 18px 5px;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+    transform: rotate(var(--r)); cursor: zoom-in;
+    transition: 0.3s;
+}
+.polaroid img { width: 100%; height: 90px; object-fit: cover; border-radius: 5px; }
+
+.final-album {
+    margin-top: 80px; width: 100%; max-width: 800px;
+    background: rgba(255, 255, 255, 0.4);
+    padding: 40px; border-radius: 30px;
+    text-align: center;
+}
+
+.album-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 20px; margin-top: 20px;
+}
+
+.album-item {
+    background: white; padding: 10px 10px 30px 10px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+    transform: rotate(var(--r));
+    transition: 0.3s; cursor: zoom-in;
+}
+
+.album-item img { width: 100%; height: 200px; object-fit: cover; }
+
+/* --- SIGN-OFF BOX --- */
+.sign-off-card {
+    margin: 100px 0 50px 0;
+    display: inline-block;
+    background: white;
+    padding: 40px 60px;
+    border-radius: 100px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+    border: 5px solid var(--soft-blue);
+    position: relative;
+    text-align: center;
+}
+
+/* --- LIGHTBOX --- */
+.lightbox {
+    display: none; position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(185, 226, 250, 0.98); z-index: 6000;
+    justify-content: center; align-items: center;
+    padding: 20px;
+}
+.lightbox-content { 
+    max-width: 90%; 
+    max-height: 90%; 
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+#lightbox-target img, #lightbox-target video {
+    max-width: 100%;
+    max-height: 80vh;
+    border: 8px solid white;
+    border-radius: 15px;
+}
+
+@media (max-width: 768px) {
+    .feed-item { flex-direction: column; text-align: center; }
+    .feed-caption { padding-left: 0; padding-top: 20px; }
+    .sign-off-card { padding: 30px 40px; border-radius: 50px; }
+}
+
+@keyframes bounce {
+    0%, 20%, 50%, 80%, 100% {transform: translateY(0);}
+    40% {transform: translateY(-20px);}
+    60% {transform: translateY(-10px);}
+}
+</style>
+</head>
+<body>
+
+<div class="flower-decor" id="flowerDecor"></div>
+<canvas id="confetti-canvas"></canvas>
+<div id="music-control" onclick="toggleFloatingMusic()">🔇</div>
+
+<div id="welcome-page">
+    <div style="font-size: 5rem;">☁️🌸</div>
+    <h1>HAPPY BIRTHDAY,<br>SAMMY SAM!</h1>
+    <button onclick="startSurprise()">Open Your Gift 🎁</button>
+</div>
+
+<div class="main-content" id="main-content">
+    
+    <div class="top-row">
+        <div class="card" onclick="flip(this)">
+            <div class="front">
+                <div style="font-size: 4rem;">🎵</div>
+                <h2 style="font-family:'Fredoka One';">Music</h2>
+                <p style="font-size: 0.8rem; font-weight: 700;">TAP TO OPEN</p>
+            </div>
+            <div class="back">
+                <div class="back-scroll">
+                    <h2 style="font-family:'Fredoka One'; text-align:center;">Soundtrack</h2>
+                    <div class="music-container" style="padding:20px; background-color: var(--soft-blue);" onclick="zoomMusic(event)">
+                        <audio id="bgMusic" controls style="width: 100%;" onclick="event.stopPropagation()">
+                            <source src="birtday_song.mp3.mp3" type="audio/mpeg">
+                        </audio>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card message-card" onclick="flip(this)">
+            <div class="front">
+                <div style="font-size: 4rem;">🌸</div>
+                <h2 style="font-family:'Fredoka One';">Message</h2>
+                <p style="font-size: 0.8rem; font-weight: 700;">TAP TO READ</p>
+            </div>
+            <div class="back">
+                <div class="back-scroll" onclick="zoomMessage(event)">
+                    <h2 style="font-family:'Fredoka One'; text-align:center;">To Sammy Sam</h2>
+                    <div id="message-text" style="font-family: 'Caveat', cursive; font-size: 1.7rem; text-align: center; padding: 10px;">
+<p>Happy Birthday, Sammy Sam. I hope you will enjoy reading and exploring this website. I hope this act will make you feel loved. May you always shine, and remember that you always have me. You have my support, my sermon and my care in everything you do! ate poolinn love the super makulit sammy sam! 🩵</p>
+
+<p> - ate polinnnn 💛</p>
+           
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card" onclick="flip(this)">
+            <div class="front">
+                <div style="font-size: 4rem;">📸</div>
+                <h2 style="font-family:'Fredoka One';">Gallery</h2>
+                <p style="font-size: 0.8rem; font-weight: 700;">TAP TO LOOK</p>
+            </div>
+            <div class="back">
+                <div class="back-scroll">
+                    <h2 style="font-family:'Fredoka One'; text-align:center;">Memories</h2>
+                    <div class="photo-grid">
+                        <div class="polaroid" style="--r:-3deg;" onclick="zoomImg(event, this)"><img src="photo_6071101427729679367_y.jpg"></div>
+                        <div class="polaroid" style="--r:2deg;" onclick="zoomImg(event, this)"><img src="photo_6091661539254846259_y.jpg"></div>
+                        <div class="polaroid" style="--r:-4deg;" onclick="zoomImg(event, this)"><img src="photo_6140806414780271903_w.jpg"></div>
+                        <div class="polaroid" style="--r:3deg;" onclick="zoomImg(event, this)"><img src="photo_6161028173076827745_w.jpg"></div>
+                        <div class="polaroid" style="--r:-2deg;" onclick="zoomImg(event, this)"><img src="photo_6161028173076827747_w.jpg"></div>
+                        <div class="polaroid" style="--r:4deg;" onclick="zoomImg(event, this)"><img src="photo_6161028173076827748_w.jpg"></div>
+                        <div class="polaroid" style="--r:-5deg;" onclick="zoomImg(event, this)"><img src="photo_6161028173076827749_w.jpg"></div>
+                        <div class="polaroid" style="--r:1deg;" onclick="zoomImg(event, this)"><img src="photo_6161028173076827750_w.jpg"></div>
+                        <div class="polaroid" style="--r:-3deg;" onclick="zoomImg(event, this)"><img src="photo_6179401648028369456_y.jpg"></div>
+                        <div class="polaroid" style="--r:2deg;" onclick="zoomImg(event, this)"><img src="photo_6183960957676536092_y.jpg"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card video-card" onclick="flip(this)">
+        <div class="front">
+            <div style="font-size: 4.5rem;">🎬</div>
+            <h2 style="font-family:'Fredoka One';">The Movie</h2>
+            <p style="font-size: 0.9rem; font-weight: 700;">TAP TO WATCH</p>
+        </div>
+        <div class="back">
+            <div class="back-scroll">
+                <h2 style="font-family:'Fredoka One'; text-align:center;">A Special Edit</h2>
+                <div class="video-container" onclick="zoomVideo(event)">
+                    <video id="birthdayVideo" playsinline preload="auto">
+                        <source src="vid.mp4.MOV" type="video/mp4">
+                    </video>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <style>
+.random-wall-container {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 20px;
+    max-width: 1100px;
+    padding: 20px;
+}
+
+.random-polaroid {
+    background: white;
+    padding: 10px 10px 30px 10px; /* Thicker bottom for that Polaroid look */
+    box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+    transition: transform 0.3s ease;
+    border: 1px solid #ddd;
+}
+
+.random-polaroid:hover {
+    transform: scale(1.05) rotate(0deg) !important;
+    z-index: 5;
+}
+
+.random-polaroid img {
+    width: 160px;
+    height: 160px;
+    object-fit: cover;
+    display: block;
+}
+</style>
+
+<h2 style="font-family:'Fredoka One'; font-size: 2.2rem; margin-top: 60px; text-align: center;">The Goofy Files 🤪</h2>
+
+<div class="random-wall-container">
+    <div class="random-polaroid" style="transform: rotate(-3deg);"><img src="pic1.jpg" onerror="this.src='photo_6161028173076827748_w.jpg'"></div>
+    <div class="random-polaroid" style="transform: rotate(2deg);"><img src="pic2.jpg" onerror="this.src='photo_6161028173076827748_w.jpg'"></div>
+    <div class="random-polaroid" style="transform: rotate(-2deg);"><img src="pic3.jpg" onerror="this.src='photo_6161028173076827748_w.jpg'"></div>
+    <div class="random-polaroid" style="transform: rotate(4deg);"><img src="pic4.jpg" onerror="this.src='photo_6161028173076827748_w.jpg'"></div>
+    <div class="random-polaroid" style="transform: rotate(-4deg);"><img src="pic5.jpg" onerror="this.src='photo_6161028173076827748_w.jpg'"></div>
+    <div class="random-polaroid" style="transform: rotate(3deg);"><img src="pic6.jpg" onerror="this.src='photo_6161028173076827748_w.jpg'"></div>
+    <div class="random-polaroid" style="transform: rotate(-2deg);"><img src="pic7.jpg" onerror="this.src='photo_6161028173076827748_w.jpg'"></div>
+    <div class="random-polaroid" style="transform: rotate(2deg);"><img src="pic8.jpg" onerror="this.src='photo_6161028173076827748_w.jpg'"></div>
+    <div class="random-polaroid" style="transform: rotate(-3deg);"><img src="pic9.jpg" onerror="this.src='photo_6161028173076827748_w.jpg'"></div>
+    <div class="random-polaroid" style="transform: rotate(5deg);"><img src="pic10.jpg" onerror="this.src='photo_6161028173076827748_w.jpg'"></div>
+    <div class="random-polaroid" style="transform: rotate(-1deg);"><img src="pic11.jpg" onerror="this.src='photo_6161028173076827748_w.jpg'"></div>
+    <div class="random-polaroid" style="transform: rotate(3deg);"><img src="pic12.jpg" onerror="this.src='photo_6161028173076827748_w.jpg'"></div>
+</div>
+
+    
+    <div class="polaroid-feed">
+        <h2 style="font-family:'Fredoka One'; font-size: 2.5rem; margin-bottom: 20px;"> Memories to Keep ✨</h2>
+        <div class="feed-item"><div class="feed-photo"><img src="photo_6179401648028369456_y.jpg"></div><div class="feed-caption"><p>The first ever picture we have together, or no hahaha ewan basta yan ang pinaka fresh sa aking mind. Ewan ko ba pa'no tayo nagkapicture ng ganito hahaha basta ang alam ko campaign era natin 'to. </p><span class="heart-btn" onclick="toggleLike(this)">🤍</span></div></div>
+        <div class="feed-item"><div class="feed-photo" style="transform: rotate(2deg);"><img src="photo_6091661539254846259_y.jpg"></div><div class="feed-caption"><p>The day where you asked me na pumunta sa recognition mo, napaka swerte mo talaga kasi kahit graduate na ako ay nakooo. Siguro half half, kaya ko tinanggap yung pag p-picture para makapunta na rin hahaha looking back, ang lakas mo sa'kin that time</p><span class="heart-btn" onclick="toggleLike(this)">🤍</span></div></div>
+        <div class="feed-item"><div class="feed-photo" style="transform: rotate(-2deg);"><img src="photo_6161028173076827747_w.jpg"></div><div class="feed-caption"><p>This one naman, akala mo naman talaga mag-iibang bansa eh. This was the time na p-picturan ko na naman po kayo, yes po, opo for umm ano ba tawag dun basta yung for marketing stuff. Hindi ko makakalimutan 'tong picture but yung nagpicture nito ay kalimutan na natin ‘𐃷’</p><span class="heart-btn" onclick="toggleLike(this)">🤍</span></div></div>
+        <div class="feed-item"><div class="feed-photo" style="transform: rotate(1deg);"><img src="photo_6316630105153193343_y.jpg"></div><div class="feed-caption"><p>Ituh naman, umm prep for foundation ata 'to or prep for graduation. As usual tambay sa office. Wala lang gusto ko lang siya isama, bakit bah? ദ്ദി◝ ⩊ ◜.ᐟ </p><span class="heart-btn" onclick="toggleLike(this)">🤍</span></div></div>
+        <div class="feed-item"><div class="feed-photo" style="transform: rotate(-3deg);"><img src="photo_6226380781996067213_y.jpg"></div><div class="feed-caption"><p>HBD Sammy Sam! HAHAHHAHAHHA picture ko nung birthday ko. Sana na-enjoy mo yung mango tapioca, sa birthday ko na lang ulit. (๑>؂<๑) </p><span class="heart-btn" onclick="toggleLike(this)">🤍</span></div></div>
+        <div class="feed-item"><div class="feed-photo" style="transform: rotate(2deg);"><img src="photo_6244474594450852487_y.jpg"></div><div class="feed-caption"><p>"This one, astraa. Gusto mo lang talaga magpapicture sa'kin. Kalimutan na ulit natin nagpicture sa'tin, ang mahalaga ay ang memories na na-keep natin (˶˃⤙˂˶) </p><span class="heart-btn" onclick="toggleLike(this)">🤍</span></div></div>
+        <div class="feed-item"><div class="feed-photo" style="transform: rotate(-1deg);"><img src="photo_6140806414780271903_w.jpg"></div><div class="feed-caption"><p>Umm ito naman, hays college na ako abala ka pa rin, emee hahahaha. Mga times na talaagang sinubok ng tadhana ang patience at understanding ko pagdating sa'yo. Talagang kahit nasasagad na, magparinig lang sa notes ay jusko po, pero ngayon who u ka na sa'kin (˶˃⤙˂˶)</p><span class="heart-btn" onclick="toggleLike(this)">🤍</span></div></div>
+        <div class="feed-item"><div class="feed-photo" style="transform: rotate(3deg);"><img src="photo_6071101427729679367_y.jpg"></div><div class="feed-caption"><p> Feeling close, hindi naman HAHAHAHAAHAHAHAH, umm ano ba masasabi ko rito. Same tayo na naka-blue 'yun lang HAHAHHAHAHHAAH 'di ano one of the fave pic ko 'to haha. Pinaka unang picture natin na nasa highlights ko sa dump (chineck mo siguro yung highlights ko 'no) </p><span class="heart-btn" onclick="toggleLike(this)">🤍</span></div></div>
+        <div class="feed-item"><div class="feed-photo" style="transform: rotate(-2deg);"><img src="photo_6161028173076827745_w.jpg"></div><div class="feed-caption"><p> One of the most recent picture natin, after ilang weeks nagkita rin. Mag-thankyou ka kay cher bane HAHAHHAHAHHAH gaya-gaya naka white din ｡°(°¯᷄◠¯᷅°)°｡</p><span class="heart-btn" onclick="toggleLike(this)">🤍</span></div></div>
+        <div class="feed-item"><div class="feed-photo" style="transform: rotate(1deg);"><img src="photo_6294316521689827169_y.jpg"></div><div class="feed-caption"><p>"Lastly, my fave photo of all time. Why? First, this was your birthday. Second, I loveee sunsets very very much, Another is dahil hahaha over ka rito, naiiyak kasi g-graduate na daw ako hahaha nanay yarn? chariz, ano um i just love how this picture captured us. Me as you ate and you as my kababatang stranger hahaha kapatid. You felt like one during this moment. SO pure and genuine. That when I miss you sometimes (minsan lang) I am always looking back at this moment. The time na super clingy na akala mo naman anak ko jusq. But in all seriousness, I just love this photo so much that words are not enough to express. 💙"</p><span class="heart-btn" onclick="toggleLike(this)">🤍</span></div></div>
+    </div>
+
+    <div class="final-album">
+        <h2 style="font-family:'Fredoka One'; font-size: 2rem;">Your Top Pick Pictures 💙</h2>
+        <p style="font-family:'Caveat'; font-size: 1.5rem;">ikaw nagbigay nito ha</p>
+        <div class="album-grid">
+            <div class="album-item" style="--r:-2deg;" onclick="zoomImg(event, this)"><img src="photo_6210499358738812792_w.jpg" alt="Extra 1"></div>
+            <div class="album-item" style="--r:3deg;" onclick="zoomImg(event, this)"><img src="photo_6210499358738812795_w.jpg" alt="Extra 2"></div>
+            <div class="album-item" style="--r:-4deg;" onclick="zoomImg(event, this)"><img src="photo_6210499358738812794_w.jpg" alt="Extra 3"></div>
+            <div class="album-item" style="--r:2deg;" onclick="zoomImg(event, this)"><img src="photo_6210499358738812793_w.jpg" alt="Extra 4"></div>
+        </div>
+    </div>
+
+    <div class="sign-off-card">
+        <div style="font-size: 2.5rem; position: absolute; top: -30px; left: 50%; transform: translateX(-50%);">💙</div>
+        <p style="font-family: 'Caveat', cursive; font-size: 2.8rem; margin: 0; color: #333;">
+            love - ate polinnnn
+        </p>
+    </div>
+    <p style="margin-bottom: 50px; font-weight: 600; color: #555; letter-spacing: 2px;">THE END ✨</p>
+
+</div>
+
+<div class="lightbox" id="lightbox" onclick="closeLightbox()">
+    <div class="lightbox-content" onclick="event.stopPropagation()">
+        <span class="close-lightbox" style="position:absolute; top:-40px; right:0; cursor:pointer; font-size:2rem; color: white;" onclick="closeLightbox()">×</span>
+        <div id="lightbox-target"></div>
+    </div>
+</div>
+
+<script>
+const audio = document.getElementById('bgMusic');
+const musicIcon = document.getElementById('music-control');
+const bg = document.getElementById('flowerDecor');
+const lightbox = document.getElementById('lightbox');
+const target = document.getElementById('lightbox-target');
+const symbols = ['🌸','🌺','☁️','✨','🦋','🌼','💖','❤️','⭐'];
+
+
+const canvas = document.getElementById('confetti-canvas');
+const ctx = canvas.getContext('2d');
+let confetti = [];
+
+function resizeCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+function createConfetti() {
+    const colors = ['#B9E2FA', '#FFB7CE', '#FFFFFF', '#89CFF0'];
+    for (let i = 0; i < 150; i++) {
+        confetti.push({
+            x: Math.random() * canvas.width,
+            y: Math.random() * canvas.height - canvas.height,
+            size: Math.random() * 8 + 4,
+            color: colors[Math.floor(Math.random() * colors.length)],
+            speed: Math.random() * 3 + 2,
+            angle: Math.random() * 6.28
+        });
+    }
+}
+
+function updateConfetti() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    confetti.forEach((p) => {
+        p.y += p.speed;
+        p.angle += 0.05;
+        ctx.fillStyle = p.color;
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.angle);
+        ctx.fillRect(-p.size/2, -p.size/2, p.size, p.size);
+        ctx.restore();
+    });
+    requestAnimationFrame(updateConfetti);
+}
+
+function startSurprise() {
+    createConfetti();
+    updateConfetti();
+    document.getElementById('welcome-page').style.opacity = '0';
+    setTimeout(() => {
+        document.getElementById('welcome-page').style.visibility = 'hidden';
+        document.getElementById('main-content').style.opacity = '1';
+    }, 1000);
+}
+
+function flip(card) { card.classList.toggle('flipped'); }
+
+function zoomImg(e, el) {
+    e.stopPropagation(); 
+    const img = el.querySelector('img');
+    if(img) {
+        target.innerHTML = `<img src="${img.src}">`;
+        lightbox.style.display = 'flex';
+    }
+}
+
+function zoomMessage(e) {
+    e.stopPropagation();
+    const messageContent = document.getElementById('message-text').innerHTML;
+    target.innerHTML = `<div style="background:white; padding:40px; font-family:'Caveat'; font-size:2rem; text-align:center; border-radius: 15px; border: 5px solid var(--soft-blue);">${messageContent}</div>`;
+    lightbox.style.display = 'flex';
+}
+
+function zoomVideo(e) {
+    e.stopPropagation();
+    target.innerHTML = `<video controls autoplay style="max-width:100%; max-height:80vh;"><source src="vid.mp4.MOV" type="video/mp4"></video>`;
+    lightbox.style.display = 'flex';
+}
+
+function zoomMusic(e) {
+    e.stopPropagation();
+    target.innerHTML = `<div style="background:white; padding:30px; text-align:center; border-radius: 15px;"><h2>Playing Soundtrack</h2><audio controls autoplay><source src="birtday_song.mp3.mp3"></audio></div>`;
+    lightbox.style.display = 'flex';
+}
+
+function closeLightbox() { target.innerHTML = ''; lightbox.style.display = 'none'; }
+
+function toggleFloatingMusic() {
+    if (audio.paused) { 
+        audio.play(); 
+        musicIcon.innerHTML = "🔊"; 
+    } else { 
+        audio.pause(); 
+        musicIcon.innerHTML = "🔇"; 
+    }
+}
+
+function toggleLike(btn) {
+    btn.classList.toggle('liked');
+    btn.innerHTML = btn.classList.contains('liked') ? "❤️" : "🤍";
+}
+</script>
+
+</body>
+</html>
